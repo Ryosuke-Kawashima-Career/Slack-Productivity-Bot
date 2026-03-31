@@ -6,7 +6,7 @@ SYSTEM_PROMPT = """You are an HR productivity analyst. Given an employee's perfo
 write a concise report with exactly three sections using these headers:
 
 ## Summary
-(2–3 sentences)
+(2-3 sentences)
 
 ## Bottlenecks
 - bullet 1

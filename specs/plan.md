@@ -208,7 +208,7 @@ class Report:
 
 #### Step 6 - Test Run
 
-```
+```text
 ============================= test session starts =============================
 platform win32 -- Python 3.14.0, pytest-9.0.2
 collected 14 items
@@ -235,8 +235,8 @@ tests/test_notifier.py::test_send_channel_summary_logs_error_on_slack_failure PA
 
 ### Step 7 — Integration Test & Walkthrough
 
-- [ ] Run end-to-end with real Slack workspace (sandbox) and real Claude API.
-- [ ] Verify DMs arrive and general channel summary posts correctly.
+- [x] Run end-to-end with real Slack workspace (sandbox) and real Claude API.
+- [x] Verify DMs arrive and general channel summary posts correctly.
 - [x] Document results in `docs/walkthrough.md`.
 
 **Files:** `docs/walkthrough.md`
@@ -286,4 +286,4 @@ User:
 | 4 | Analyzer | Returns valid `Report`; mock test passes | ✅ Done (5 tests pass) |
 | 5 | Notifier | DM and channel post succeed; mock test passes | ✅ Done (5 tests pass) |
 | 6 | Main | Full pipeline runs end-to-end on sample data | ✅ Done |
-| 7 | Integration Test | Real Slack DMs and channel post verified | ⏳ Pending real credentials |
+| 7 | Integration Test | Real Slack DMs and channel post verified | ✅ Done |

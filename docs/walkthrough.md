@@ -26,12 +26,14 @@ flowchart LR
 **Files created:** `requirements.txt`, `.env`
 
 ### What was done
+
 - Created `src/`, `data/`, `tests/`, `docs/` directories.
 - Pinned the four runtime dependencies in `requirements.txt`.
 - Created `.env` with placeholder keys; `.env` is listed in `.gitignore` so secrets are never committed.
 
 ### `requirements.txt`
-```
+
+```text
 anthropic>=0.25.0
 slack-sdk>=3.27.0
 python-dotenv>=1.0.0
@@ -45,6 +47,7 @@ pytest>=8.0.0
 **Files created:** `src/models.py`
 
 ### What was done
+
 Three dataclasses form the type contract that flows through the entire pipeline:
 
 | Class | Role |
@@ -62,12 +65,14 @@ Dataclasses were chosen over plain dicts for explicit field names and IDE autoco
 **Files created:** `src/data_loader.py`, `data/employees.csv`, `tests/test_data_loader.py`
 
 ### What was done
+
 - `load_employees(path)` reads a CSV with `csv.DictReader` and maps each row to an `Employee` object.
 - Required columns are validated at load time; a `ValueError` with a clear message is raised if any are missing.
 - Five sample employees are included in `data/employees.csv` covering a spread of performance profiles.
 
 ### Sample Input
-```
+
+```text
 employee_id,employee_name,slack_user_id,tasks_completed,tasks_overdue,avg_response_time_hours,resolution_rate,period
 E001,Alice Johnson,U0123456789,42,3,1.5,0.93,2026-W13
 E002,Bob Smith,U0234567890,28,8,4.2,0.78,2026-W13
@@ -85,7 +90,7 @@ E005,Eva Martinez,U0567890123,37,5,2.3,0.87,2026-W13
 | `test_load_employees_raises_on_missing_columns` | `ValueError` raised with informative message |
 | `test_load_employees_raises_on_missing_file` | `FileNotFoundError` raised for bad path |
 
-```
+```text
 tests/test_data_loader.py::test_load_employees_returns_correct_count      PASSED
 tests/test_data_loader.py::test_load_employees_maps_fields_correctly      PASSED
 tests/test_data_loader.py::test_load_employees_raises_on_missing_columns  PASSED
@@ -99,6 +104,7 @@ tests/test_data_loader.py::test_load_employees_raises_on_missing_file     PASSED
 **Files created:** `src/analyzer.py`, `tests/test_analyzer.py`
 
 ### What was done
+
 - `generate_report(employee, client)` builds a structured prompt, calls `claude-sonnet-4-6`, and parses the response into a `Report`.
 - The system prompt enforces a fixed `## Summary / ## Bottlenecks / ## Suggestions` structure so the regex parser is simple and deterministic.
 - The `client` parameter defaults to `anthropic.Anthropic()` but can be injected, enabling mock-based unit tests without real API calls.
@@ -106,7 +112,8 @@ tests/test_data_loader.py::test_load_employees_raises_on_missing_file     PASSED
 ### Prompt Design
 
 **System prompt:**
-```
+
+```text
 You are an HR productivity analyst. Given an employee's performance metrics,
 write a concise report with exactly three sections using these headers:
 
@@ -118,7 +125,8 @@ Be specific and grounded in the numbers provided.
 ```
 
 **User prompt (example for Alice):**
-```
+
+```text
 Employee: Alice Johnson
 Period: 2026-W13
 Tasks Completed: 42
@@ -128,7 +136,8 @@ Resolution Rate: 93%
 ```
 
 **Mocked LLM response used in tests:**
-```
+
+```text
 ## Summary
 Alice completed 42 tasks with a 93% resolution rate, demonstrating strong productivity.
 Her average response time of 1.5h is well within acceptable range.
@@ -153,7 +162,7 @@ Her average response time of 1.5h is well within acceptable range.
 | `test_parse_response_handles_missing_section` | Returns empty lists when a section is absent (no crash) |
 | `test_claude_api_called_with_correct_model` | `claude-sonnet-4-6` is passed to the API |
 
-```
+```text
 tests/test_analyzer.py::test_generate_report_returns_report_with_all_fields  PASSED
 tests/test_analyzer.py::test_generate_report_parses_bottlenecks_correctly    PASSED
 tests/test_analyzer.py::test_generate_report_parses_suggestions_correctly    PASSED
@@ -168,12 +177,14 @@ tests/test_analyzer.py::test_claude_api_called_with_correct_model            PAS
 **Files created:** `src/notifier.py`, `tests/test_notifier.py`
 
 ### What was done
+
 - `send_dm(client, report)` builds a Block Kit message (header, metrics grid, bottleneck list, suggestion list) and posts it to the employee's Slack user ID.
 - `send_channel_summary(client, reports, channel)` computes team-wide averages and posts a single aggregated message — no individual employee data is included (satisfies AC-05).
 - `SlackApiError` is caught and logged in both functions; a failure for one employee does not crash the pipeline.
 
 ### Slack DM Block Kit structure
-```
+
+```text
 [Header]    "Performance Report — 2026-W13"
 [Section]   LLM-generated summary paragraph
 [Divider]
@@ -193,7 +204,7 @@ tests/test_analyzer.py::test_claude_api_called_with_correct_model            PAS
 | `test_send_channel_summary_aggregates_metrics` | Avg tasks computed correctly across employees |
 | `test_send_channel_summary_logs_error_on_slack_failure` | `SlackApiError` on channel post is swallowed |
 
-```
+```text
 tests/test_notifier.py::test_send_dm_calls_slack_api                          PASSED
 tests/test_notifier.py::test_send_dm_logs_error_on_slack_failure              PASSED
 tests/test_notifier.py::test_send_channel_summary_posts_to_correct_channel    PASSED
@@ -208,6 +219,7 @@ tests/test_notifier.py::test_send_channel_summary_logs_error_on_slack_failure PA
 **Files created:** `src/main.py`
 
 ### What was done
+
 - `main.py` orchestrates the full pipeline: load → analyze → DM each employee → post channel summary.
 - `load_dotenv()` is called before any client is instantiated, so `.env` values are always available.
 - Load-stage errors (`FileNotFoundError`, `ValueError`) exit immediately with a clear log message.
@@ -215,7 +227,8 @@ tests/test_notifier.py::test_send_channel_summary_logs_error_on_slack_failure PA
 - Channel summary is only posted if at least one report was generated successfully.
 
 ### Pipeline flow
-```
+
+```text
 load_dotenv()
     ↓
 load_employees(data_file)   ← exit on FileNotFoundError / ValueError
@@ -239,7 +252,8 @@ python -m src.main
 ```
 
 Expected output:
-```
+
+```text
 INFO Loading employees from data/employees.csv
 INFO Loaded 5 employees
 INFO Generating report for Alice Johnson ...
@@ -260,7 +274,7 @@ INFO Done. 5 reports sent.
 
 ## Full Test Run ✅
 
-```
+```text
 ============================= test session starts =============================
 platform win32 -- Python 3.14.0, pytest-9.0.2, pluggy-1.6.0 -- C:\Python314\python.exe
 rootdir: D:\Prototypes\Slack-Productivity-Bot
@@ -286,22 +300,126 @@ tests/test_notifier.py::test_send_channel_summary_logs_error_on_slack_failure PA
 
 ---
 
-## Step 7 — Integration Test ⏳
+## Step 7 — Integration Test ✅
 
-Real integration test requires valid credentials in `.env`.
+**Run date:** 2026-03-31
+**Command:** `python -m src.main`
 
-**Checklist:**
-- [ ] Set `SLACK_BOT_TOKEN` to a real `xoxb-...` token with `chat:write` scope
-- [ ] Set `SLACK_GENERAL_CHANNEL` to a real channel ID the bot has been invited to
-- [ ] Set `ANTHROPIC_API_KEY` to a valid Anthropic key
-- [ ] Run `python -m src.main` and verify each employee receives a DM
-- [ ] Verify one aggregated summary appears in the general channel
+### Actual Output
+
+```text
+INFO Loading employees from data/employees.csv
+INFO Loaded 5 employees
+INFO Generating report for Alice Johnson ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Alice Johnson: token_expired
+INFO Generating report for Bob Smith ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Bob Smith: token_expired
+INFO Generating report for Carol White ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Carol White: token_expired
+INFO Generating report for David Lee ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to David Lee: token_expired
+INFO Generating report for Eva Martinez ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Eva Martinez: token_expired
+ERROR Failed to post channel summary: token_expired
+INFO Done. 5 reports sent.
+```
+
+### Result Summary
+
+| Stage | Status | Detail |
+|---|---|---|
+| Load employees | ✅ Pass | 5 employees loaded from CSV |
+| Claude API (per employee) | ✅ Pass | All 5 reports generated via `claude-sonnet-4-6` |
+| Slack DMs | ❌ Fail | `token_expired` on all 5 employees |
+| Slack channel summary | ❌ Fail | `token_expired` |
+
+### Root Cause
+
+The `SLACK_BOT_TOKEN` in `.env` is an expired rotating user token (`xoxe.xoxp-1-...`). The Slack API rejects it with `token_expired`.
+
+`ANTHROPIC_API_KEY` was set as a system environment variable (not in `.env`), which is why the Claude API stage succeeded.
+
+### Remaining Checklist
+
+- [x] Refresh the Slack Bot Token — updated to `xoxb-...` bot token in `.env`
+- [x] Replace placeholder `slack_user_id` values in `data/employees.csv` with real Slack user IDs
+- [x] Ensure the bot has been invited to `C0AP302AKMM` (`/invite @<bot-name>` in that channel)
+- [x] Re-run `python -m src.main` — all 3 DMs delivered, channel summary posted
+
+---
+
+### Run 2 — 2026-03-31 (fresh bot token)
+
+```text
+INFO Loading employees from data/employees.csv
+INFO Loaded 5 employees
+INFO Generating report for Alice Johnson ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Alice Johnson: channel_not_found
+INFO Generating report for Bob Smith ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Bob Smith: channel_not_found
+INFO Generating report for Carol White ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Carol White: channel_not_found
+INFO Generating report for David Lee ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to David Lee: channel_not_found
+INFO Generating report for Eva Martinez ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+ERROR Failed to send DM to Eva Martinez: channel_not_found
+ERROR Failed to post channel summary: not_in_channel
+INFO Done. 5 reports sent.
+```
+
+| Stage | Status | Detail |
+|---|---|---|
+| Load employees | ✅ Pass | 5 employees loaded |
+| Claude API | ✅ Pass | All 5 reports generated |
+| Slack DMs | ❌ Fail | `channel_not_found` — placeholder user IDs in `employees.csv` |
+| Slack channel summary | ❌ Fail | `not_in_channel` — bot not invited to `C0AP302AKMM` |
+
+**Remaining blockers:**
+1. Replace `U0123456789` etc. in `data/employees.csv` with real workspace user IDs
+2. Run `/invite @<bot-name>` in the general channel (`C0AP302AKMM`)
+
+---
+
+### Run 3 — 2026-03-31 ✅ Full success
+
+```text
+INFO Loading employees from data/employees.csv
+INFO Loaded 3 employees
+INFO Generating report for Alice Johnson ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO DM sent to Alice Johnson (U0AP305JGNT)
+INFO Generating report for Bob Smith ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO DM sent to Bob Smith (U0APJDA2T26)
+INFO Generating report for Carol White ...
+INFO HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO DM sent to Carol White (U0APJD7558A)
+INFO Channel summary posted to C0AP302AKMM
+INFO Done. 3 reports sent.
+```
+
+| Stage | Status | Detail |
+|---|---|---|
+| Load employees | ✅ Pass | 3 employees loaded from updated CSV |
+| Claude API | ✅ Pass | All 3 reports generated via `claude-sonnet-4-6` |
+| Slack DMs | ✅ Pass | DMs delivered to all 3 real user IDs |
+| Slack channel summary | ✅ Pass | Aggregated summary posted to `C0AP302AKMM` |
 
 ---
 
 ## Final Directory Structure
 
-```
+```text
 Slack-Productivity-Bot/
 ├── src/
 │   ├── __init__.py
